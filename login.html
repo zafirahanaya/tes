@@ -1,6 +1,6 @@
 <?php
 session_start();
-include 'koneksi.php';
+include 'koneksi.html';
 
 if(isset($_POST['login'])){
     $user = mysqli_real_escape_string($koneksi, $_POST['username']);
@@ -9,7 +9,7 @@ if(isset($_POST['login'])){
     $cek = mysqli_query($koneksi, "SELECT * FROM tb_admin WHERE username='$user' AND password='$pass'");
     if(mysqli_num_rows($cek) > 0){
         $_SESSION['admin'] = $user;
-        echo "<script>alert('Login Berhasil! Selamat Datang.'); window.location='admin.php';</script>";
+        echo "<script>alert('Login Berhasil! Selamat Datang.'); window.location='admin.html';</script>";
     } else {
         echo "<script>alert('Username atau Password Salah!');</script>";
     }
@@ -45,7 +45,7 @@ if(isset($_POST['login'])){
                 <button type="submit" name="login" class="btn btn-primary w-100 fw-bold">MASUK</button>
             </form>
             <div class="text-center mt-3">
-                <a href="index.php" class="text-decoration-none text-muted small">← Kembali ke Halaman Wisatawan</a>
+                <a href="index.html" class="text-decoration-none text-muted small">← Kembali ke Halaman Wisatawan</a>
             </div>
         </div>
     </div>

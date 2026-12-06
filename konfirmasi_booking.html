@@ -1,6 +1,6 @@
 <?php
 session_start();
-include 'koneksi.php';
+include 'koneksi.html';
 
 if(!isset($_POST['pesan']) || empty($_POST['pilih'])){
     echo "<script>alert('Pilih minimal 1 wisata!'); window.history.back();</script>"; exit;
@@ -35,7 +35,7 @@ $_SESSION['keranjang'] = $list_booking;
     <div class="card shadow p-4 mx-auto" style="max-width:800px;">
         <h3 class="fw-bold text-center mb-4">Konfirmasi Jumlah Peserta</h3>
         
-        <form action="proses_bayar.php" method="POST">
+        <form action="proses_bayar.html" method="POST">
             
             <!-- INPUT JUMLAH ORANG (FITUR BARU) -->
             <div class="row mb-3 align-items-center bg-white p-3 border rounded">

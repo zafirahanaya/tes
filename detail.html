@@ -1,8 +1,8 @@
 <?php
-include 'koneksi.php';
+include 'koneksi.html';
 $id = $_GET['id'];
 $d = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM tb_destinasi WHERE id_destinasi='$id'"));
-if(!$d) header("location:index.php");
+if(!$d) header("location:index.html");
 
 // Generate Aktivitas Otomatis
 $kat = $d['kategori'];
@@ -56,7 +56,7 @@ if($kat=='Religi') $act="🕌 Beribadah, 📸 Foto Masjid, 🚶 Wisata Rohani.";
             </div>
 
             <!-- GANTI TOMBOL KEMBALI JADI SEPERTI INI -->
-<a href="rekomendasi.php" class="btn btn-secondary w-100 fw-bold">
+<a href="rekomendasi.html" class="btn btn-secondary w-100 fw-bold">
     <i class="fas fa-arrow-left"></i> Kembali ke Hasil Rekomendasi
 </a>
         </div>

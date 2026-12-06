@@ -1,7 +1,7 @@
 <?php
 session_start();
-include 'koneksi.php';
-include 'function_helpers.php'; 
+include 'koneksi.html';
+include 'function_helpers.html'; 
 
 if(isset($_POST['cari'])){
     $lat_user = $_POST['lat_user']; $long_user = $_POST['long_user'];
@@ -37,7 +37,7 @@ if(isset($_POST['cari'])){
         $matrix_x[] = ['data' => array_merge($row, ['jarak_km'=>$jarak_real]), 'nilai' => [$c1, $c2, $c3, $c4, $c5]];
     }
 
-    if(empty($matrix_x)){ echo "<script>alert('Tidak ada wisata cocok.'); window.location='pencarian.php';</script>"; exit; }
+    if(empty($matrix_x)){ echo "<script>alert('Tidak ada wisata cocok.'); window.location='pencarian.html';</script>"; exit; }
 
     // Normalisasi SAW
     $min_c1=5; $max_c2=0; $max_c3=0; $max_c4=0; $min_c5=5;
@@ -69,7 +69,7 @@ if(isset($_POST['cari'])){
     $hasil_akhir = $_SESSION['hasil'];
     $lat_user = $_SESSION['lokasi_user']['lat'];
     $long_user = $_SESSION['lokasi_user']['long'];
-} else { header("location:pencarian.php"); exit; }
+} else { header("location:pencarian.html"); exit; }
 ?>
 
 <!DOCTYPE html>
@@ -85,12 +85,12 @@ if(isset($_POST['cari'])){
     <div class="text-center mb-5">
         <h2 class="fw-bold">Destinasi Pilihan Untuk Anda</h2>
         <p class="text-muted">Hasil perhitungan metode SAW berdasarkan lokasi & minat.</p>
-        <a href="pencarian.php" class="btn btn-outline-secondary rounded-pill me-2">🔍 Cari Ulang</a>
-        <a href="cetak.php" target="_blank" class="btn btn-primary rounded-pill">🖨️ Cetak Itinerary</a>
+        <a href="pencarian.html" class="btn btn-outline-secondary rounded-pill me-2">🔍 Cari Ulang</a>
+        <a href="cetak.html" target="_blank" class="btn btn-primary rounded-pill">🖨️ Cetak Itinerary</a>
     </div>
 <div class="container">
     
-    <form action="konfirmasi_booking.php" method="POST">
+    <form action="konfirmasi_booking.html" method="POST">
         <div class="row g-4 mb-5">
             <?php $rank=1; foreach($hasil_akhir as $d): ?>
             <div class="col-md-3">
@@ -111,7 +111,7 @@ if(isset($_POST['cari'])){
                         <p class="small text-muted mb-2">Tiket: <b>Rp <?php echo number_format($d['data']['harga_tiket']); ?></b></p>
                         <div class="d-grid gap-2">
                             <a href="https://www.google.com/maps/dir/?api=1&origin=<?php echo $lat_user.','.$long_user; ?>&destination=<?php echo $d['data']['latitude'].','.$d['data']['longitude']; ?>" target="_blank" class="btn btn-outline-primary btn-sm">Rute</a>
-                            <a href="detail.php?id=<?php echo $d['data']['id_destinasi']; ?>" class="btn btn-primary btn-sm">Detail</a>
+                            <a href="detail.html?id=<?php echo $d['data']['id_destinasi']; ?>" class="btn btn-primary btn-sm">Detail</a>
                         </div>
                     </div>
                 </div>

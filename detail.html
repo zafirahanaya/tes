@@ -1,0 +1,65 @@
+<?php
+include 'koneksi.php';
+$id = $_GET['id'];
+$d = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM tb_destinasi WHERE id_destinasi='$id'"));
+if(!$d) header("location:index.php");
+
+// Generate Aktivitas Otomatis
+$kat = $d['kategori'];
+$act = "Bersantai dan menikmati pemandangan.";
+if($kat=='Bahari') $act="🏊 Berenang, 🌅 Sunset, 📸 Foto Pantai, 🥥 Minum Kelapa.";
+if($kat=='Alam') $act="🥾 Trekking, 🌲 Menikmati Udara, 📸 Foto Alam, 🧘 Healing.";
+if($kat=='Budaya') $act="🏛️ Belajar Sejarah, 👘 Sewa Baju Adat, 📸 Foto Arsitektur.";
+if($kat=='Religi') $act="🕌 Beribadah, 📸 Foto Masjid, 🚶 Wisata Rohani.";
+?>
+<!DOCTYPE html>
+<html>
+<head>
+    <title><?php echo $d['nama_destinasi']; ?></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-light pb-5">
+    <img src="<?php echo $d['gambar']; ?>" style="width:100%; height:400px; object-fit:cover;">
+    
+    <div class="container" style="margin-top:-80px;">
+        <div class="card shadow border-0 rounded-4 p-4">
+            <div class="d-flex justify-content-between">
+                <span class="badge bg-primary fs-6"><?php echo $d['kategori']; ?></span>
+                <span class="text-warning fs-5 fw-bold"><i class="fas fa-star"></i> <?php echo $d['rating']; ?></span>
+            </div>
+            <h1 class="fw-bold mt-2"><?php echo $d['nama_destinasi']; ?></h1>
+            <p class="text-muted"><i class="fas fa-map-marker-alt"></i> Koordinat: <?php echo $d['latitude'].', '.$d['longitude']; ?></p>
+            
+            <hr>
+            <div class="row text-center mb-4">
+                <div class="col-4 border-end">
+                    <small class="text-muted">Tiket</small><br>
+                    <b class="fs-5">Rp <?php echo number_format($d['harga_tiket']); ?></b>
+                </div>
+                <div class="col-4 border-end">
+                    <small class="text-muted">Fasilitas</small><br>
+                    <b class="fs-5"><?php echo $d['fasilitas']; ?>/5</b>
+                </div>
+                <div class="col-4">
+                    <small class="text-muted">Pengunjung</small><br>
+                    <b class="fs-5"><?php echo number_format($d['jumlah_kunjungan']); ?></b>
+                </div>
+            </div>
+
+            <h5>📖 Deskripsi</h5>
+            <p class="text-muted"><?php echo $d['deskripsi']; ?></p>
+            
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i> <b>Rekomendasi Aktivitas:</b><br>
+                <?php echo $act; ?>
+            </div>
+
+            <!-- GANTI TOMBOL KEMBALI JADI SEPERTI INI -->
+<a href="rekomendasi.php" class="btn btn-secondary w-100 fw-bold">
+    <i class="fas fa-arrow-left"></i> Kembali ke Hasil Rekomendasi
+</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<?php
+session_start();
+include 'koneksi.php';
+
+// Cek Sesi
+if(!isset($_SESSION['admin'])){ header("location:login.php"); exit; }
+
+// --- LOGIKA SIMPAN DATA (INSERT) ---
+if(isset($_POST['simpan'])){
+    $nama = $_POST['nama'];
+    $lokasi = $_POST['lokasi'];
+    $kategori = $_POST['kategori'];
+    $tipe = isset($_POST['tipe']) ? implode(",", $_POST['tipe']) : "";
+    
+    $lat = $_POST['latitude'];
+    $long = $_POST['longitude'];
+    $rating = $_POST['rating'];
+    
+    $fasilitas = $_POST['fasilitas'];
+    $ket_fasilitas = mysqli_real_escape_string($koneksi, $_POST['ket_fasilitas']);
+    
+    $kunjungan = $_POST['kunjungan'];
+    $harga = $_POST['harga'];
+    $gambar = $_POST['gambar'];
+    $desk = mysqli_real_escape_string($koneksi, $_POST['deskripsi']);
+
+    $sql = "INSERT INTO tb_destinasi 
+            (nama_destinasi, lokasi, kategori, tipe_cocok, latitude, longitude, rating, fasilitas, ket_fasilitas, jumlah_kunjungan, harga_tiket, gambar, deskripsi) 
+            VALUES 
+            ('$nama', '$lokasi', '$kategori', '$tipe', '$lat', '$long', '$rating', '$fasilitas', '$ket_fasilitas', '$kunjungan', '$harga', '$gambar', '$desk')";
+            
+    if(mysqli_query($koneksi, $sql)){
+        echo "<script>alert('Data Berhasil Disimpan'); window.location='admin.php';</script>";
+    } else {
+        echo "<script>alert('Gagal Simpan: ".mysqli_error($koneksi)."');</script>";
+    }
+}
+
+// --- LOGIKA UPDATE DATA ---
+if(isset($_POST['update'])){
+    $id = $_POST['id_destinasi'];
+    $nama = $_POST['nama'];
+    $lokasi = $_POST['lokasi'];
+    $kategori = $_POST['kategori'];
+    $tipe = isset($_POST['tipe']) ? implode(",", $_POST['tipe']) : "";
+    
+    $lat = $_POST['latitude'];
+    $long = $_POST['longitude'];
+    $rating = $_POST['rating'];
+    
+    $fasilitas = $_POST['fasilitas'];
+    $ket_fasilitas = mysqli_real_escape_string($koneksi, $_POST['ket_fasilitas']);
+    
+    $kunjungan = $_POST['kunjungan'];
+    $harga = $_POST['harga'];
+    $gambar = $_POST['gambar'];
+    $desk = mysqli_real_escape_string($koneksi, $_POST['deskripsi']);
+
+    $sql = "UPDATE tb_destinasi SET 
+            nama_destinasi='$nama', 
+            lokasi='$lokasi', 
+            kategori='$kategori', 
+            tipe_cocok='$tipe', 
+            latitude='$lat', 
+            longitude='$long', 
+            rating='$rating', 
+            fasilitas='$fasilitas', 
+            ket_fasilitas='$ket_fasilitas', 
+            jumlah_kunjungan='$kunjungan', 
+            harga_tiket='$harga', 
+            gambar='$gambar', 
+            deskripsi='$desk' 
+            WHERE id_destinasi='$id'";
+            
+    if(mysqli_query($koneksi, $sql)){
+        echo "<script>alert('Data Berhasil Diupdate'); window.location='admin.php';</script>";
+    } else {
+        echo "<script>alert('Gagal Update: ".mysqli_error($koneksi)."');</script>";
+    }
+}
+
+// --- LOGIKA HAPUS DATA ---
+if(isset($_GET['hapus'])){
+    $id = $_GET['hapus'];
+    mysqli_query($koneksi, "DELETE FROM tb_destinasi WHERE id_destinasi='$id'");
+    echo "<script>alert('Data Terhapus'); window.location='admin.php';</script>";
+}
+
+$aksi = isset($_GET['aksi']) ? $_GET['aksi'] : 'tabel';
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark px-4 mb-4">
+    <a class="navbar-brand" href="admin.php">Admin Wisata Padang</a>
+    <div>
+        <span class="text-white me-3">Halo, <?php echo $_SESSION['admin']; ?></span>
+        <a href="laporan.php" class="btn btn-info btn-sm me-2">Lihat Laporan</a>
+        <a href="logout.php" class="btn btn-danger btn-sm">Logout</a>
+    </div>
+</nav>
+
+<div class="container mb-5">
+    <?php if($aksi == 'tabel'): ?>
+        <!-- TAMPILAN TABEL -->
+        <div class="card shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="m-0 fw-bold text-primary">Data Destinasi</h5>
+                <a href="admin.php?aksi=tambah" class="btn btn-primary btn-sm">+ Tambah Data</a>
+            </div>
+            <div class="card-body table-responsive">
+                <table class="table table-bordered table-striped table-sm align-middle">
+                    <thead class="table-dark text-center">
+                        <tr>
+                            <th>No</th>
+                            <th>Nama</th>
+                            <th>Lokasi</th>
+                            <th>Kat</th>
+                            <!-- INI SAYA KEMBALIKAN KOLOM GAMBARNYA -->
+                            <th>Foto</th> 
+                            <th>Fasilitas (Text)</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        $no=1;
+                        $q = mysqli_query($koneksi, "SELECT * FROM tb_destinasi ORDER BY id_destinasi DESC");
+                        while($d = mysqli_fetch_array($q)){
+                            $loc = isset($d['lokasi']) ? $d['lokasi'] : '-';
+                            $ket_fas = isset($d['ket_fasilitas']) ? substr($d['ket_fasilitas'], 0, 30).'...' : '-';
+                        ?>
+                        <tr>
+                            <td class="text-center"><?php echo $no++; ?></td>
+                            <td><?php echo $d['nama_destinasi']; ?></td>
+                            <td><?php echo $loc; ?></td>
+                            <td><?php echo $d['kategori']; ?></td>
+                            
+                            <!-- INI KODINGAN UNTUK MENAMPILKAN GAMBAR KECIL -->
+                            <td class="text-center">
+                                <?php if($d['gambar']): ?>
+                                    <img src="<?php echo $d['gambar']; ?>" width="50" height="30" style="object-fit:cover; border-radius:3px; border:1px solid #ddd;">
+                                <?php else: echo "-"; endif; ?>
+                            </td>
+
+                            <td><small><?php echo $ket_fas; ?></small></td>
+                            <td class="text-center">
+                                <a href="admin.php?aksi=edit&id=<?php echo $d['id_destinasi']; ?>" class="btn btn-warning btn-sm text-white">Edit</a>
+                                <a href="admin.php?hapus=<?php echo $d['id_destinasi']; ?>" class="btn btn-danger btn-sm" onclick="return confirm('Hapus?')">Hapus</a>
+                            </td>
+                        </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    <?php elseif($aksi == 'tambah' || $aksi == 'edit'): 
+        // Init Variabel
+        $id_val=""; $nama_val=""; $lok_val=""; $kat_val=""; $lat_val=""; $long_val="";
+        $rat_val=""; $fas_val=""; $ket_fas_val=""; $kun_val=""; $har_val=""; $gam_val=""; $desk_val="";
+        $tipe_arr=[]; 
+        $btn_name="simpan"; $judul="Tambah Data";
+
+        if($aksi == 'edit'){
+            $id_edit = $_GET['id'];
+            $data = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM tb_destinasi WHERE id_destinasi='$id_edit'"));
+            $id_val = $data['id_destinasi'];
+            $nama_val = $data['nama_destinasi'];
+            $lok_val = isset($data['lokasi']) ? $data['lokasi'] : '';
+            $kat_val = $data['kategori'];
+            $lat_val = $data['latitude'];
+            $long_val = $data['longitude'];
+            $rat_val = $data['rating'];
+            $fas_val = $data['fasilitas'];
+            $ket_fas_val = isset($data['ket_fasilitas']) ? $data['ket_fasilitas'] : '';
+            $kun_val = $data['jumlah_kunjungan'];
+            $har_val = $data['harga_tiket'];
+            $gam_val = $data['gambar'];
+            $desk_val = $data['deskripsi'];
+            $tipe_arr = explode(",", $data['tipe_cocok']);
+            $btn_name="update"; $judul="Edit Data";
+        }
+    ?>
+        <!-- TAMPILAN FORM -->
+        <div class="card shadow col-md-10 mx-auto">
+            <div class="card-header bg-primary text-white">
+                <h5 class="m-0"><?php echo $judul; ?></h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="id_destinasi" value="<?php echo $id_val; ?>">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Nama Destinasi</label>
+                            <input type="text" name="nama" class="form-control" value="<?php echo $nama_val; ?>" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Lokasi / Kecamatan</label>
+                            <input type="text" name="lokasi" class="form-control" value="<?php echo $lok_val; ?>" placeholder="Contoh: Padang Barat" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Kategori</label>
+                            <select name="kategori" class="form-select">
+                                <option value="Bahari" <?php if($kat_val=='Bahari') echo 'selected'; ?>>Bahari</option>
+                                <option value="Alam" <?php if($kat_val=='Alam') echo 'selected'; ?>>Alam</option>
+                                <option value="Budaya" <?php if($kat_val=='Budaya') echo 'selected'; ?>>Budaya</option>
+                                <option value="Religi" <?php if($kat_val=='Religi') echo 'selected'; ?>>Religi</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Tipe Cocok</label><br>
+                            <input type="checkbox" name="tipe[]" value="Solotrip" <?php if(in_array('Solotrip', $tipe_arr)) echo 'checked'; ?>> Solotrip &nbsp;
+                            <input type="checkbox" name="tipe[]" value="Family" <?php if(in_array('Family', $tipe_arr)) echo 'checked'; ?>> Family &nbsp;
+                            <input type="checkbox" name="tipe[]" value="Friendship" <?php if(in_array('Friendship', $tipe_arr)) echo 'checked'; ?>> Friendship
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Latitude (Peta)</label>
+                            <input type="text" name="latitude" class="form-control" value="<?php echo $lat_val; ?>" placeholder="Contoh: -0.9257" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Longitude (Peta)</label>
+                            <input type="text" name="longitude" class="form-control" value="<?php echo $long_val; ?>" placeholder="Contoh: 100.3524" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label>Rating (1-5)</label>
+                            <input type="number" step="0.1" name="rating" class="form-control" value="<?php echo $rat_val; ?>" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label>Fasilitas (Angka 1-5)</label>
+                            <input type="number" name="fasilitas" class="form-control" value="<?php echo $fas_val; ?>" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label>Kunjungan Awal</label>
+                            <input type="number" name="kunjungan" class="form-control" value="<?php echo $kun_val; ?>" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label>Harga Tiket</label>
+                            <input type="number" name="harga" class="form-control" value="<?php echo $har_val; ?>" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Keterangan Fasilitas (Teks Lengkap)</label>
+                        <textarea name="ket_fasilitas" class="form-control" rows="2" placeholder="Contoh: Lengkap (WC, Parkir, Musholla)"><?php echo $ket_fas_val; ?></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>URL Gambar</label>
+                        <input type="text" name="gambar" class="form-control" value="<?php echo $gam_val; ?>" placeholder="https://..." required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Deskripsi</label>
+                        <textarea name="deskripsi" class="form-control" rows="3"><?php echo $desk_val; ?></textarea>
+                    </div>
+
+                    <a href="admin.php" class="btn btn-secondary">Batal</a>
+                    <button type="submit" name="<?php echo $btn_name; ?>" class="btn btn-success">Simpan Data</button>
+                </form>
+            </div>
+        </div>
+    <?php endif; ?>
+</div>
+
+</body>
+</html>

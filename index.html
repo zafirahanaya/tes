@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <title>Welcome to West Sumatra</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Pastikan internet nyala karena pakai CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Agar Carousel Full Layar */
+        .carousel-item {
+            height: 100vh;
+            min-height: 350px;
+            background: no-repeat center center scroll;
+            -webkit-background-size: cover;
+            -moz-background-size: cover;
+            -o-background-size: cover;
+            background-size: cover;
+        }
+        /* Gelapkan gambar sedikit biar tulisan terbaca */
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+        }
+        .carousel-caption {
+            bottom: 250px;
+            z-index: 10;
+        }
+        .btn-cta {
+            padding: 15px 40px;
+            font-size: 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: 0.3s;
+        }
+        .btn-cta:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOMBOL LOGIN ADMIN (Tersembunyi di pojok) -->
+<nav class="navbar fixed-top navbar-dark p-4">
+    <div class="container-fluid justify-content-end">
+        <a href="login.php" class="btn btn-outline-light btn-sm rounded-pill px-3">
+            <i class="fas fa-user-lock"></i> Login Dinas
+        </a>
+    </div>
+</nav>
+
+<!-- CAROUSEL SLIDE -->
+<header>
+  <div id="wisataCarousel" class="carousel slide" data-bs-ride="carousel">
+    <!-- Indikator Slide -->
+    <div class="carousel-indicators">
+      <button type="button" data-bs-target="#wisataCarousel" data-bs-slide-to="0" class="active"></button>
+      <button type="button" data-bs-target="#wisataCarousel" data-bs-slide-to="1"></button>
+      <button type="button" data-bs-target="#wisataCarousel" data-bs-slide-to="2"></button>
+    </div>
+
+    <div class="carousel-inner">
+      
+      <!-- Slide 1: Masjid Raya (TAMBAHKAN CLASS 'active' DISINI) -->
+      <div class="carousel-item active" style="background-image: url('https://i.pinimg.com/1200x/87/25/34/872534a87a9f6b749a6051e5a0f9d95c.jpg')">
+        <div class="overlay"></div>
+        <div class="carousel-caption">
+          <h1 class="display-3 fw-bold">Selamat Datang di Padang</h1>
+          <p class="lead fs-4">Kota tercinta dengan sejuta pesona budaya dan religi.</p>
+        </div>
+      </div>
+
+      <!-- Slide 2: Jam Gadang / Alam -->
+      <div class="carousel-item" style="background-image: url('https://i.pinimg.com/1200x/17/6d/8f/176d8f26603aa7837e7de0f410f2a991.jpg')">
+        <div class="overlay"></div>
+        <div class="carousel-caption">
+          <h1 class="display-3 fw-bold">Keindahan Alam & Sejarah</h1>
+          <p class="lead fs-4">Nikmati pemandangan alam yang memukau dan bersejarah.</p>
+        </div>
+      </div>
+
+      <!-- Slide 3: Pantai Padang -->
+      <div class="carousel-item" style="background-image: url('https://i.pinimg.com/736x/20/7d/7d/207d7d532e8d0b2d87ff02afc1bd9f3e.jpg')">
+        <div class="overlay"></div>
+        <div class="carousel-caption">
+          <h1 class="display-3 fw-bold">Wisata Kuliner & Bahari</h1>
+          <p class="lead fs-4">Rasakan deburan ombak dan lezatnya kuliner Minang.</p>
+        </div>
+      </div>
+
+    </div>
+    
+    <!-- Tombol Kiri Kanan -->
+    <button class="carousel-control-prev" type="button" data-bs-target="#wisataCarousel" data-bs-slide="prev">
+      <span class="carousel-control-prev-icon"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#wisataCarousel" data-bs-slide="next">
+      <span class="carousel-control-next-icon"></span>
+    </button>
+  </div>
+
+  <!-- TOMBOL CTA UTAMA -->
+  <div class="position-absolute start-50 translate-middle text-center" style="top: 75%; z-index: 20; width: 100%;">
+      <a href="pencarian.php" class="btn btn-warning text-dark btn-cta">
+          🚀 Ayo Mulai Petualanganmu!
+      </a>
+  </div>
+</header>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- ... Kode Carousel di atas ... -->
+
+<!-- SECTION PENJELASAN (SCROLL KE BAWAH) -->
+<section id="tentang" class="py-5 bg-white">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <img src="https://img.freepik.com/free-vector/travelers-concept-illustration_114360-2602.jpg" class="img-fluid rounded" alt="Travel Info">
+            </div>
+            <div class="col-md-6">
+                <h2 class="fw-bold text-primary mb-3">Tentang Sistem Ini</h2>
+                <p class="lead text-muted">
+                Bingung menentukan destinasi wisata terbaik di Kota Padang?
+                Website ini hadir sebagai solusi cerdas untuk membantu Anda merencanakan perjalanan wisata yang sesuai dengan kebutuhan dan preferensi Anda.
+                </p>
+                <p>
+                    Kami menggunakan metode <b>SAW (Simple Additive Weighting)</b> yang cerdas untuk merekomendasikan tempat wisata berdasarkan:
+                </p>
+                <ul class="list-group list-group-flush mb-4">
+                    <li class="list-group-item"><i class="fas fa-map-marker-alt text-danger me-2"></i> <b>Jarak Real-time</b> dari posisi Anda.</li>
+                    <li class="list-group-item"><i class="fas fa-wallet text-success me-2"></i> <b>Budget</b> yang Anda miliki.</li>
+                    <li class="list-group-item"><i class="fas fa-heart text-warning me-2"></i> <b>Minat Wisata</b> (Alam, Budaya, Bahari).</li>
+                    <li class="list-group-item"><i class="fas fa-star text-info me-2"></i> <b>Popularitas & Fasilitas</b> destinasi.</li>
+                </ul>
+                <div class="alert alert-info">
+                    <small>Dengan perhitungan yang sistematis, destinasi wisata akan diurutkan dari yang paling direkomendasikan, sehingga Anda dapat memilih tujuan terbaik tanpa ragu.</small>
+                </div>
+                <li class="list-group-item">
+  <i class="fas fa-arrow-right text-info me-2"></i>
+  <strong>Hasilnya?</strong> Liburan lebih terencana, keputusan lebih tepat, dan pengalaman wisata yang lebih menyenangkan di Kota Padang.
+</li>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="bg-dark text-white text-center py-3">
+    <small>&copy; 2026 Dinas Pariwisata Kota Padang - Sistem Pendukung Keputusan</small>
+</footer>
+
+<!-- Tambahkan script agar tombol "Mulai" bisa auto scroll ke bagian bawah kalau mau -->
+</body>
+</html>

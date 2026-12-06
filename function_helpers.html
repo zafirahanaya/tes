@@ -1,0 +1,14 @@
+<?php
+function get_nilai_jarak($km){
+    if($km <= 5) return 1; elseif($km <= 15) return 2; elseif($km <= 30) return 3; elseif($km <= 50) return 4; else return 5;
+}
+function get_nilai_popularitas($rating){
+    if($rating <= 3.0) return 1; elseif($rating <= 3.5) return 2; elseif($rating <= 4.0) return 3; elseif($rating <= 4.5) return 4; else return 5;
+}
+function get_nilai_kunjungan($jml){
+    if($jml < 150000) return 1; elseif($jml < 250000) return 2; elseif($jml < 400000) return 3; elseif($jml <= 600000) return 4; else return 5;
+}
+function get_nilai_biaya($rp){
+    if($rp < 5000) return 1; elseif($rp <= 10000) return 2; elseif($rp <= 20000) return 3; elseif($rp <= 30000) return 4; else return 5;
+}
+?>

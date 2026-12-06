@@ -1,0 +1,128 @@
+<?php
+session_start();
+include 'koneksi.php';
+include 'function_helpers.php'; 
+
+if(isset($_POST['cari'])){
+    $lat_user = $_POST['lat_user']; $long_user = $_POST['long_user'];
+    $kategori = $_POST['kategori_minat']; $prioritas = $_POST['prioritas'];
+    $tipe = $_POST['tipe']; $budget = $_POST['budget'];
+
+    // Bobot Dinamis
+    $w = [0.25, 0.20, 0.20, 0.15, 0.20]; 
+    if($prioritas == 'jarak')  $w = [0.40, 0.15, 0.15, 0.10, 0.20];
+    if($prioritas == 'budget') $w = [0.20, 0.15, 0.15, 0.10, 0.40];
+
+    // Haversine
+    function hitungJarak($lat1, $lon1, $lat2, $lon2) {
+        $earth = 6371; 
+        $dLat = deg2rad($lat2 - $lat1); $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat/2) * sin($dLat/2) + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon/2) * sin($dLon/2);
+        $c = 2 * atan2(sqrt($a), sqrt(1-$a));
+        return round($earth * $c, 1);
+    }
+
+    $query = "SELECT * FROM tb_destinasi WHERE tipe_cocok LIKE '%$tipe%' AND harga_tiket <= $budget";
+    if($kategori != "Semua") { $query .= " AND kategori = '$kategori'"; }
+    $result = mysqli_query($koneksi, $query);
+
+    $matrix_x = [];
+    while($row = mysqli_fetch_assoc($result)){
+        $jarak_real = hitungJarak($lat_user, $long_user, $row['latitude'], $row['longitude']);
+        $c1 = get_nilai_jarak($jarak_real);
+        $c2 = get_nilai_popularitas($row['rating']);
+        $c3 = $row['fasilitas'];
+        $c4 = get_nilai_kunjungan($row['jumlah_kunjungan']);
+        $c5 = get_nilai_biaya($row['harga_tiket']);
+        $matrix_x[] = ['data' => array_merge($row, ['jarak_km'=>$jarak_real]), 'nilai' => [$c1, $c2, $c3, $c4, $c5]];
+    }
+
+    if(empty($matrix_x)){ echo "<script>alert('Tidak ada wisata cocok.'); window.location='pencarian.php';</script>"; exit; }
+
+    // Normalisasi SAW
+    $min_c1=5; $max_c2=0; $max_c3=0; $max_c4=0; $min_c5=5;
+    foreach($matrix_x as $x){
+        if($x['nilai'][0] < $min_c1) $min_c1 = $x['nilai'][0];
+        if($x['nilai'][1] > $max_c2) $max_c2 = $x['nilai'][1];
+        if($x['nilai'][2] > $max_c3) $max_c3 = $x['nilai'][2];
+        if($x['nilai'][3] > $max_c4) $max_c4 = $x['nilai'][3];
+        if($x['nilai'][4] < $min_c5) $min_c5 = $x['nilai'][4];
+    }
+
+    $hasil_akhir = [];
+    foreach($matrix_x as $x){
+        $r1 = $min_c1 / $x['nilai'][0]; 
+        $r2 = $x['nilai'][1] / $max_c2;
+        $r3 = $x['nilai'][2] / $max_c3;
+        $r4 = $x['nilai'][3] / $max_c4;
+        $r5 = $min_c5 / $x['nilai'][4];
+        $v = ($r1*$w[0]) + ($r2*$w[1]) + ($r3*$w[2]) + ($r4*$w[3]) + ($r5*$w[4]);
+        $hasil_akhir[] = array_merge($x, ['skor_saw' => $v]);
+    }
+
+    usort($hasil_akhir, function($a, $b) { return $b['skor_saw'] <=> $a['skor_saw']; });
+
+    $_SESSION['hasil'] = $hasil_akhir;
+    $_SESSION['lokasi_user'] = ['lat' => $lat_user, 'long' => $long_user];
+
+} elseif(isset($_SESSION['hasil'])){
+    $hasil_akhir = $_SESSION['hasil'];
+    $lat_user = $_SESSION['lokasi_user']['lat'];
+    $long_user = $_SESSION['lokasi_user']['long'];
+} else { header("location:pencarian.php"); exit; }
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hasil Rekomendasi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>.card-wisata { border: none; border-radius: 15px; overflow: hidden; height: 100%; box-shadow: 0 5px 15px rgba(0,0,0,0.1); transition: 0.3s; } .img-cover { height: 180px; object-fit: cover; width: 100%; }</style>
+</head>
+<body class="bg-light p-4">
+<div class="container">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">Destinasi Pilihan Untuk Anda</h2>
+        <p class="text-muted">Hasil perhitungan metode SAW berdasarkan lokasi & minat.</p>
+        <a href="pencarian.php" class="btn btn-outline-secondary rounded-pill me-2">🔍 Cari Ulang</a>
+        <a href="cetak.php" target="_blank" class="btn btn-primary rounded-pill">🖨️ Cetak Itinerary</a>
+    </div>
+<div class="container">
+    
+    <form action="konfirmasi_booking.php" method="POST">
+        <div class="row g-4 mb-5">
+            <?php $rank=1; foreach($hasil_akhir as $d): ?>
+            <div class="col-md-3">
+                <div class="card card-wisata">
+                    <div class="position-absolute top-0 start-0 p-2 bg-white rounded-bottom-end" style="z-index:10;">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="pilih[]" value="<?php echo $d['data']['id_destinasi']; ?>" <?php if($rank<=3) echo "checked"; ?>>
+                            <label class="form-check-label fw-bold text-primary ms-1">Pilih</label>
+                        </div>
+                    </div>
+                    <img src="<?php echo $d['data']['gambar']; ?>" class="img-cover">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-1"><?php echo $d['data']['nama_destinasi']; ?></h5>
+                        <div class="mb-2 small">
+                            <span class="text-warning"><i class="fas fa-star"></i> <?php echo $d['data']['rating']; ?></span>
+                            <span class="text-muted ms-2"><?php echo $d['data']['jarak_km']; ?> km</span>
+                        </div>
+                        <p class="small text-muted mb-2">Tiket: <b>Rp <?php echo number_format($d['data']['harga_tiket']); ?></b></p>
+                        <div class="d-grid gap-2">
+                            <a href="https://www.google.com/maps/dir/?api=1&origin=<?php echo $lat_user.','.$long_user; ?>&destination=<?php echo $d['data']['latitude'].','.$d['data']['longitude']; ?>" target="_blank" class="btn btn-outline-primary btn-sm">Rute</a>
+                            <a href="detail.php?id=<?php echo $d['data']['id_destinasi']; ?>" class="btn btn-primary btn-sm">Detail</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php $rank++; endforeach; ?>
+        </div>
+        <div class="fixed-bottom bg-white p-3 shadow-lg border-top text-end">
+            <button type="submit" name="pesan" class="btn btn-success fw-bold px-4">Lanjut Pemesanan Tiket ➡</button>
+        </div>
+    </form>
+</div>
+<br><br>
+</body>
+</html>

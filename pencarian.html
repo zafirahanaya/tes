@@ -1,0 +1,177 @@
+<?php include 'koneksi.php'; ?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <title>Mulai Pencarian</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- 1. LEAFLET JS (PETA UTAMA) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- 2. LEAFLET GEOCODER (PLUGIN PENCARIAN LOKASI) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+    <style>
+        #map { height: 400px; width: 100%; border-radius: 15px; border: 3px solid #eee; z-index: 1; }
+        body { background-color: #f8f9fa; }
+        /* Style biar ikon pencarian rapi */
+        .leaflet-control-geocoder-icon {
+            width: 30px; height: 30px; border-radius: 5px; background-color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Tombol Kembali -->
+    <nav class="navbar navbar-light bg-white shadow-sm mb-4">
+        <div class="container">
+            <a href="index.php" class="btn btn-outline-secondary btn-sm fw-bold">
+                <i class="fas fa-arrow-left"></i> Kembali ke Beranda
+            </a>
+            <span class="navbar-brand mb-0 h1 fw-bold text-primary">Rencanakan Perjalanan</span>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow p-4 border-0 rounded-4">
+                    <form action="rekomendasi.php" method="POST">
+                        
+                        <!-- BAGIAN PETA -->
+                        <div class="mb-4 text-center">
+                            <h5 class="fw-bold mb-3"><span class="badge bg-primary">Langkah 1</span> Tentukan Posisi Awal</h5>
+                            
+                            <div class="alert alert-info py-2 small text-start">
+                                <i class="fas fa-info-circle"></i> <b>Cara Penggunaan:</b><br>
+                                1. Ketik nama lokasi (misal: "Hotel Mercure Padang") di tombol 🔍 pojok kanan atas peta.<br>
+                                2. Atau geser Pin Biru secara manual.<br>
+                                3. Atau gunakan tombol GPS di bawah.
+                            </div>
+
+                            <div id="map"></div>
+                            
+                            <button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="getLocation()">
+                                <i class="fas fa-crosshairs"></i> Gunakan Lokasi Saya (GPS)
+                            </button>
+                            
+                            <!-- Input Hidden (Menampung Koordinat) -->
+                            <input type="hidden" name="lat_user" id="lat_user" value="-0.9471">
+                            <input type="hidden" name="long_user" id="long_user" value="100.4172">
+                        </div>
+
+                        <hr>
+
+                        <!-- FILTER MINAT -->
+                        <div class="mb-3">
+                            <label class="fw-bold"><span class="badge bg-primary">Langkah 2</span> Apa Minat Wisata Anda?</label>
+                            <select name="kategori_minat" class="form-select bg-light border-primary fw-bold">
+                                <option value="Semua">Semua Kategori (Bebas)</option>
+                                <option value="Bahari">🏖️ Bahari (Pantai & Pulau)</option>
+                                <option value="Alam">⛰️ Alam & Pegunungan</option>
+                                <option value="Budaya">🏛️ Sejarah & Budaya</option>
+                                <option value="Religi">🕌 Wisata Religi</option>
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Prioritas Utama</label>
+                                <select name="prioritas" class="form-select">
+                                    <option value="netral">Seimbang (Normal)</option>
+                                    <option value="jarak">Jarak Terdekat</option>
+                                    <option value="budget">Hemat Biaya</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Tipe Perjalanan</label>
+                                <select name="tipe" class="form-select">
+                                    <option value="Family">Keluarga (Family)</option>
+                                    <option value="Friendship">Teman (Friendship)</option>
+                                    <option value="Solotrip">Sendiri (Solotrip)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label class="fw-bold">Batas Budget Tiket (Rp)</label>
+                                <input type="number" name="budget" class="form-control" placeholder="Contoh: 50000" min="0" required>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-3">
+                            <button type="submit" name="cari" class="btn btn-success btn-lg fw-bold rounded-pill shadow">
+                                🚀 HITUNG REKOMENDASI
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT PETA CANGGIH -->
+    <script>
+        // 1. Inisialisasi Peta (Default Pusat Kota Padang)
+        var map = L.map('map').setView([-0.9471, 100.4172], 13);
+        
+        // 2. Tambah Layer Gambar Peta
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // 3. Tambah Pin Utama (Draggable/Bisa Digeser)
+        var marker = L.marker([-0.9471, 100.4172], {draggable: true}).addTo(map);
+
+        // 4. Update Koordinat saat Pin Digeser Manual
+        marker.on('dragend', function(e) {
+            updateInput(marker.getLatLng());
+        });
+
+        // 5. FITUR PENCARIAN (GEOCODER) - INI YANG KAMU MINTA
+        L.Control.geocoder({
+            defaultMarkGeocode: false, // Jangan bikin marker baru, kita pindahin marker yang udah ada aja
+            placeholder: "Cari lokasi (cth: Basko Grand Mall)...",
+            geocoder: L.Control.Geocoder.nominatim() // Pakai mesin pencari Nominatim (Gratis)
+        })
+        .on('markgeocode', function(e) {
+            var center = e.geocode.center;
+            
+            // Pindahkan Marker ke Hasil Pencarian
+            marker.setLatLng(center);
+            map.flyTo(center, 16); // Zoom in
+            
+            // Update Input Hidden
+            updateInput(center);
+        })
+        .addTo(map);
+
+        // Fungsi Update Input Hidden
+        function updateInput(latlng) {
+            document.getElementById('lat_user').value = latlng.lat;
+            document.getElementById('long_user').value = latlng.lng;
+        }
+
+        // 6. Fungsi GPS Browser
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    var lat = pos.coords.latitude;
+                    var lng = pos.coords.longitude;
+                    var newLatLng = new L.LatLng(lat, lng);
+                    
+                    map.flyTo(newLatLng, 15);
+                    marker.setLatLng(newLatLng);
+                    updateInput(newLatLng);
+                }, function() {
+                    alert("Gagal mengambil lokasi GPS.");
+                });
+            } else { 
+                alert("Browser tidak support GPS."); 
+            }
+        }
+    </script>
+</body>
+</html>

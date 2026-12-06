@@ -1,0 +1,285 @@
+<?php
+session_start();
+include 'koneksi.php';
+if(!isset($_SESSION['admin'])){ header("location:login.php"); exit; }
+
+// --- 1. FILTER WAKTU ---
+$jenis_laporan = isset($_GET['jenis']) ? $_GET['jenis'] : 'bulanan';
+$tgl_filter = isset($_GET['tanggal']) ? $_GET['tanggal'] : date('Y-m-d');
+$bln_filter = isset($_GET['bulan']) ? $_GET['bulan'] : date('m');
+$thn_filter = isset($_GET['tahun']) ? $_GET['tahun'] : date('Y');
+
+// --- 2. LOGIKA QUERY ---
+$kondisi_waktu = "";
+$label_waktu = "";
+
+if($jenis_laporan == 'harian'){
+    $kondisi_waktu = "AND l.tgl_cetak = '$tgl_filter'";
+    $label_waktu = "Tanggal " . date('d F Y', strtotime($tgl_filter));
+} elseif($jenis_laporan == 'bulanan'){
+    $kondisi_waktu = "AND MONTH(l.tgl_cetak) = '$bln_filter' AND YEAR(l.tgl_cetak) = '$thn_filter'";
+    $label_waktu = "Bulan " . date('F', mktime(0, 0, 0, $bln_filter, 10)) . " Tahun $thn_filter";
+} elseif($jenis_laporan == 'tahunan'){
+    $kondisi_waktu = "AND YEAR(l.tgl_cetak) = '$thn_filter'";
+    $label_waktu = "Tahun $thn_filter";
+}
+
+// Query Utama
+$sql = "SELECT 
+            d.id_destinasi,
+            d.nama_destinasi, 
+            d.lokasi, 
+            d.rating, 
+            d.fasilitas, 
+            d.ket_fasilitas, 
+            d.harga_tiket,
+            SUM(l.jumlah_tiket) as total_kunjungan,
+            SUM(l.total_bayar) as total_pendapatan, -- Hitung Duit
+            AVG(l.jarak_saat_itu) as rata_jarak
+        FROM tb_destinasi d
+        LEFT JOIN tb_laporan l ON d.id_destinasi = l.id_destinasi $kondisi_waktu
+        GROUP BY d.id_destinasi
+        ORDER BY total_kunjungan DESC, d.nama_destinasi ASC";
+
+$query = mysqli_query($koneksi, $sql);
+
+// --- 3. HITUNG RINGKASAN ATAS (SUMMARY) ---
+// Kita perlu looping sekali untuk hitung total di atas sebelum tabel dicetak
+$data_tabel = []; // Simpan data di array biar ga query 2 kali
+$grand_total_visitor = 0;
+$grand_total_duit = 0;
+$juara_nama = "-";
+$juara_jumlah = 0;
+
+while($row = mysqli_fetch_assoc($query)){
+    // Masukkan ke array sementara
+    $data_tabel[] = $row;
+    
+    // Hitung Total
+    $jml = ($row['total_kunjungan']) ? $row['total_kunjungan'] : 0;
+    $duit = ($row['total_pendapatan']) ? $row['total_pendapatan'] : 0;
+    
+    $grand_total_visitor += $jml;
+    $grand_total_duit += $duit;
+
+    // Cari Juara
+    if($jml > $juara_jumlah){
+        $juara_jumlah = $jml;
+        $juara_nama = $row['nama_destinasi'];
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Laporan Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Times New Roman', Times, serif; background-color: #f0f2f5; }
+        
+        .page-print { background: white; padding: 40px; margin: auto; max-width: 297mm; min-height: 297mm; }
+        
+        /* KOP SURAT */
+        .kop-surat { text-align: center; border-bottom: 5px double black; padding-bottom: 15px; margin-bottom: 20px; position: relative; }
+        .kop-img { position: absolute; left: 20px; top: 0; width: 80px; height: auto; }
+        .kop-text h4 { font-size: 18px; font-weight: bold; margin: 0; }
+        .kop-text h5 { font-size: 22px; font-weight: bold; margin: 0 0 5px 0; }
+        .kop-text p { font-size: 14px; margin: 0; }
+
+        .judul-laporan { text-align: center; font-weight: bold; margin-bottom: 20px; text-transform: uppercase; }
+
+        /* KOTAK RINGKASAN (FITUR BARU) */
+        .summary-box {
+            display: flex; justify-content: space-between; margin-bottom: 20px;
+            border: 1px solid #000; padding: 10px;
+        }
+        .summary-item {
+            text-align: center; width: 32%; border-right: 1px solid #ccc;
+        }
+        .summary-item:last-child { border-right: none; }
+        .summary-title { font-size: 12px; font-weight: bold; text-transform: uppercase; color: #555; }
+        .summary-value { font-size: 16px; font-weight: bold; color: #000; margin-top: 5px; }
+
+        /* TABEL */
+        .table-custom { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .table-custom th, .table-custom td { border: 1px solid black; padding: 6px; vertical-align: middle; }
+        
+        /* Header Biru */
+        .table-custom th { 
+            background-color: #4472c4 !important; color: white !important; 
+            text-align: center; font-weight: bold; -webkit-print-color-adjust: exact;
+        }
+        
+        .col-center { text-align: center; }
+        .col-right { text-align: right; }
+        .saran-text { font-weight: bold; color: #d63031; font-style: italic; }
+        .saran-ok { color: #009432; font-weight: bold; }
+
+        @media print {
+            .no-print { display: none; }
+            .page-print { box-shadow: none; margin: 0; padding: 0; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container py-4">
+    
+    <!-- FILTER (NO PRINT) -->
+    <div class="no-print mb-4">
+        <div class="card shadow p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="m-0 fw-bold text-primary">Filter Laporan</h5>
+                <a href="admin.php" class="btn btn-secondary btn-sm">Kembali Dashboard</a>
+            </div>
+            <form method="GET" class="row g-2">
+                <div class="col-auto">
+                    <select name="jenis" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="harian" <?php if($jenis_laporan=='harian') echo 'selected'; ?>>Harian</option>
+                        <option value="bulanan" <?php if($jenis_laporan=='bulanan') echo 'selected'; ?>>Bulanan</option>
+                        <option value="tahunan" <?php if($jenis_laporan=='tahunan') echo 'selected'; ?>>Tahunan</option>
+                    </select>
+                </div>
+                <!-- Input Tanggal Dinamis -->
+                <?php if($jenis_laporan == 'harian'): ?>
+                    <div class="col-auto"><input type="date" name="tanggal" class="form-control form-select-sm" value="<?php echo $tgl_filter; ?>"></div>
+                <?php endif; ?>
+                <?php if($jenis_laporan == 'bulanan'): ?>
+                    <div class="col-auto">
+                        <select name="bulan" class="form-select form-select-sm">
+                            <?php for($i=1;$i<=12;$i++){ $s=($i==$bln_filter)?'selected':''; echo "<option value='$i' $s>$i</option>"; } ?>
+                        </select>
+                    </div>
+                    <div class="col-auto"><input type="number" name="tahun" class="form-control form-select-sm" value="<?php echo $thn_filter; ?>"></div>
+                <?php endif; ?>
+                <?php if($jenis_laporan == 'tahunan'): ?>
+                    <div class="col-auto"><input type="number" name="tahun" class="form-control form-select-sm" value="<?php echo $thn_filter; ?>"></div>
+                <?php endif; ?>
+                <div class="col-auto"><button class="btn btn-primary btn-sm">Filter</button></div>
+                <div class="col-auto ms-auto"><button onclick="window.print()" class="btn btn-success btn-sm">🖨️ Cetak PDF</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- KERTAS LAPORAN -->
+    <div class="page-print shadow">
+        
+        <!-- KOP SURAT -->
+        <div class="kop-surat">
+            <img src="data:image/png;base64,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" class="kop-img">
+            <div class="kop-text">
+                <h4>PEMERINTAH PROVINSI SUMATERA BARAT</h4>
+                <h5>DINAS PARIWISATA</h5>
+                <p>Jl. Khatib Sulaiman No 7 Telp. (0751) 7055183, Padang – Kode Pos 25137</p>
+                <p>Website: www.sumbarprov.go.id | Email: dispar@sumbarprov.go.id</p>
+            </div>
+        </div>
+
+        <div class="judul-laporan">
+            LAPORAN REKAPITULASI & EVALUASI ODTW<br>
+            PERIODE: <?php echo strtoupper($label_waktu); ?>
+        </div>
+
+        <!-- FITUR BARU: EXECUTIVE SUMMARY (RINGKASAN) -->
+        <div class="summary-box">
+            <div class="summary-item">
+                <div class="summary-title">Total Kunjungan</div>
+                <div class="summary-value"><?php echo number_format($grand_total_visitor); ?> Orang</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-title">Total Estimasi Pendapatan</div>
+                <div class="summary-value">Rp <?php echo number_format($grand_total_duit); ?></div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-title">Destinasi Terfavorit</div>
+                <div class="summary-value"><?php echo ($juara_nama != '-') ? $juara_nama : 'Tidak Ada Data'; ?></div>
+            </div>
+        </div>
+
+        <!-- TABEL DATA -->
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th width="20">No</th>
+                    <th>Nama Objek Wisata</th>
+                    <th width="50">Jarak Avg (KM)</th>
+                    <th>Fasilitas Pendukung</th>
+                    <th width="60">Tiket (Rp)</th>
+                    <th width="50">Jml Org</th>
+                    <!-- FITUR BARU: PENDAPATAN -->
+                    <th width="80">Est. Pendapatan</th> 
+                    <th width="140">Analisis & Saran</th> 
+                </tr>
+            </thead>
+            <tbody>
+                <?php 
+                $no = 1;
+                // Kita pakai foreach dari array $data_tabel yang sudah kita simpan di atas
+                foreach($data_tabel as $row){ 
+                    
+                    $jml = ($row['total_kunjungan']) ? $row['total_kunjungan'] : 0;
+                    $duit = ($row['total_pendapatan']) ? $row['total_pendapatan'] : 0;
+                    $rate = $row['rating'];
+                    $jarak = ($jml > 0) ? number_format($row['rata_jarak'], 1) : "-";
+                    $fas_text = isset($row['ket_fasilitas']) ? $row['ket_fasilitas'] : "-"; 
+
+                    // LOGIKA SARAN
+                    $saran = [];
+                    $style = "saran-text";
+
+                    if($jml < 50 && $jenis_laporan != 'harian') { 
+                        if($row['harga_tiket'] > 20000) { $saran[] = "• Evaluasi harga tiket."; }
+                        elseif($rate < 4.0) { $saran[] = "• Perbaiki fasilitas/kebersihan."; }
+                        elseif($row['rata_jarak'] > 20) { $saran[] = "• Sediakan akses/shuttle."; }
+                        else { $saran[] = "• Tingkatkan promosi."; }
+                    }
+                    if($rate < 4.0) $saran[] = "• Rating rendah, cek layanan.";
+
+                    if(empty($saran) && $jml > 0){
+                        $saran[] = "• Kinerja Optimal.";
+                        $style = "saran-ok";
+                    } elseif(empty($saran) && $jml == 0){
+                        $saran[] = "-"; $style = "text-muted";
+                    }
+                    $saran_final = implode("<br>", $saran);
+                ?>
+                <tr>
+                    <td class="col-center"><?php echo $no++; ?></td>
+                    <td><b><?php echo $row['nama_destinasi']; ?></b></td>
+                    <td class="col-center"><?php echo $jarak; ?></td>
+                    <td><?php echo $fas_text; ?></td>
+                    <td class="col-right"><?php echo number_format($row['harga_tiket']); ?></td>
+                    <td class="col-center fw-bold"><?php echo number_format($jml); ?></td>
+                    <!-- KOLOM PENDAPATAN -->
+                    <td class="col-right fw-bold">Rp <?php echo number_format($duit); ?></td>
+                    <td class="<?php echo $style; ?> small text-start"><?php echo $saran_final; ?></td>
+                </tr>
+                <?php } ?>
+            </tbody>
+            <tfoot>
+                <tr style="background:#eee; font-weight:bold;">
+                    <td colspan="5" class="col-right">TOTAL KESELURUHAN</td>
+                    <td class="col-center"><?php echo number_format($grand_total_visitor); ?></td>
+                    <td class="col-right">Rp <?php echo number_format($grand_total_duit); ?></td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- TTD -->
+        <div style="width: 100%; margin-top: 40px; display: flex; justify-content: flex-end;">
+            <div style="text-align: center; width: 250px;">
+                <p>Padang, <?php echo date('d F Y'); ?></p>
+                <br><br><br>
+                <p style="font-weight: bold; text-decoration: underline;">KEPALA DINAS PARIWISATA</p>
+                <p>NIP. 19750101 200003 1 001</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

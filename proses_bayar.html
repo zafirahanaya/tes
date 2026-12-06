@@ -1,0 +1,42 @@
+<?php
+session_start();
+include 'koneksi.php';
+date_default_timezone_set('Asia/Jakarta');
+
+if(isset($_POST['bayar'])){
+    $nama = mysqli_real_escape_string($koneksi, $_POST['nama_pemesan']);
+    $jml_orang = $_POST['jumlah_orang']; // Ambil input jumlah
+    $tgl = date('Y-m-d');
+    $keranjang = $_SESSION['keranjang'];
+
+    // Hitung Total Akhir (Harga Satuan x Jumlah Orang)
+    $total_final = 0;
+
+    foreach($keranjang as $item){
+        $id_dest = $item['id_destinasi'];
+        $jarak = $item['jarak_real'];
+        $harga_satuan = $item['harga_tiket'];
+        
+        // Harga total per item = harga satuan * jumlah orang
+        $total_item = $harga_satuan * $jml_orang;
+        $total_final += $total_item;
+
+        // INSERT KE DATABASE (Sertakan jumlah_tiket)
+        $sql = "INSERT INTO tb_laporan (id_destinasi, tgl_cetak, jarak_saat_itu, nama_pemesan, total_bayar, jumlah_tiket) 
+                VALUES ('$id_dest', '$tgl', '$jarak', '$nama', '$total_item', '$jml_orang')";
+        
+        mysqli_query($koneksi, $sql);
+    }
+
+    // Simpan ke session untuk dicetak
+    $_SESSION['tiket_fix'] = [
+        'nama' => $nama,
+        'jml' => $jml_orang, // Simpan jumlah
+        'items' => $keranjang,
+        'total' => $total_final,
+        'tgl' => date('d F Y H:i')
+    ];
+
+    echo "<script>alert('Pembayaran Sukses! Tiket untuk $jml_orang orang diterbitkan.'); window.location='cetak.php';</script>";
+}
+?>

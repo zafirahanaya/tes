@@ -1,6 +1,6 @@
 <?php
 session_start();
-include 'koneksi.php';
+include 'koneksi.html';
 date_default_timezone_set('Asia/Jakarta');
 
 if(isset($_POST['bayar'])){
@@ -37,6 +37,6 @@ if(isset($_POST['bayar'])){
         'tgl' => date('d F Y H:i')
     ];
 
-    echo "<script>alert('Pembayaran Sukses! Tiket untuk $jml_orang orang diterbitkan.'); window.location='cetak.php';</script>";
+    echo "<script>alert('Pembayaran Sukses! Tiket untuk $jml_orang orang diterbitkan.'); window.location='cetak.html';</script>";
 }
 ?>
